@@ -4,5 +4,11 @@ dist/
 .terraform/
 *.tfstate
 *.tfstate.*
+*.tfvars.backup
+crash.log
 __pycache__/
 .pytest_cache/
+.venv/
+venv/
+.env
+.DS_Store
