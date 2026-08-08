@@ -1,0 +1,38 @@
+{
+    "Records": [
+        {
+            "eventVersion": "2.5",
+            "eventSource": "aws:s3",
+            "awsRegion": "us-east-1",
+            "eventTime": "2026-08-08T01:53:50.453Z",
+            "eventName": "ObjectCreated:Put",
+            "userIdentity": {
+                "principalId": "AWS:EXAMPLEPRINCIPALID"
+            },
+            "requestParameters": {
+                "sourceIPAddress": "127.0.0.1"
+            },
+            "responseElements": {
+                "x-amz-request-id": "4GW0ZP18D8PTD7GY",
+                "x-amz-id-2": "/XIRIyOfT1KvoZf/hVWFlNsVSTiXctV/BLNvH5Y4QDubl8LednCFCl0AXv1OTuhj+3dg+dGuGQckvNL9x7pfgJSgrAix3jka"
+            },
+            "s3": {
+                "s3SchemaVersion": "1.0",
+                "configurationId": "0c51eb7a-98e3-4bf6-93f1-8c75b058c241",
+                "bucket": {
+                    "name": "doc-pipeline-scratch",
+                    "ownerIdentity": {
+                        "principalId": "EXAMPLEOWNERID"
+                    },
+                    "arn": "arn:aws:s3:::doc-pipeline-scratch"
+                },
+                "object": {
+                    "key": "invoice.pdf",
+                    "size": 54382,
+                    "eTag": "82cfa8c8fc816f1c3648bd5add35271a",
+                    "sequencer": "006A768C2E696BF733"
+                }
+            }
+        }
+    ]
+}
