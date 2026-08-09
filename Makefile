@@ -2,7 +2,7 @@ FUNCS := ingest process api
 
 build: $(addprefix build/,$(FUNCS))
 
-build/%:
+build/%: src/%/handler.py
 	rm -rf $@
 	mkdir -p $@
 	cp src/$*/handler.py $@/
