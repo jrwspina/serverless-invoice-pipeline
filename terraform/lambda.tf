@@ -17,6 +17,7 @@ resource "aws_lambda_function" "ingest" {
   environment {
     variables = {
       TABLE_NAME = aws_dynamodb_table.documents.name
+      QUEUE_URL  = aws_sqs_queue.processing_queue.url
       LOG_LEVEL  = var.log_level
     }
   }

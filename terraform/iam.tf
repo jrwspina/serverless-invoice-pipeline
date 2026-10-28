@@ -32,6 +32,11 @@ resource "aws_iam_role_policy" "ingest" {
         Effect   = "Allow"
         Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
         Resource = "arn:aws:logs:*:*:*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = "sqs:SendMessage"
+        Resource = aws_sqs_queue.processing_queue.arn
       }
     ]
   })
