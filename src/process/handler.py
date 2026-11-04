@@ -1,2 +1,9 @@
+import json
+
+
 def lambda_handler(event, context):
-    return {"ok": True}
+    for record in event["Records"]:
+        body = json.loads(record["body"])
+        print(body)
+
+    return {"batchItemFailures": []}
