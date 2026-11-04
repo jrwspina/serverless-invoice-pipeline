@@ -21,3 +21,10 @@ resource "aws_sqs_queue_redrive_allow_policy" "processing_queue_dlq_redrive_allo
     sourceQueueArns   = [aws_sqs_queue.processing_queue.arn]
   })
 }
+
+resource "aws_lambda_event_source_mapping" "process" {
+  event_source_arn        = aws_sqs_queue.processing_queue.arn
+  function_name           = aws_lambda_function.process.function_name
+  function_response_types = ["ReportBatchItemFailures"]
+  batch_size              = 5 # fixed batch size since average processing time is unknown atm
+}
