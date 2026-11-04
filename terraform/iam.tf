@@ -81,6 +81,11 @@ resource "aws_iam_role_policy" "process" {
         Effect   = "Allow"
         Action   = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"]
         Resource = aws_sqs_queue.processing_queue.arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = "textract:AnalyzeExpense"
+        Resource = "*" # textract has no resource level permissions
       }
     ]
   })
