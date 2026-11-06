@@ -18,6 +18,16 @@ def textract_successful_response():
         return json.load(f)
 
 
+def _summary_field(response, textract_type):
+    """return the SummaryFields entry with this type (dict itself so tests can edit it)"""
+
+    for entry in response["ExpenseDocuments"][0]["SummaryFields"]:
+        if textract_type == entry["Type"]["Text"]:
+            return entry
+
+    raise ValueError(f"{textract_type} not in fixture")
+
+
 def test_successfully_processed_invoice_with_all_fields(textract_successful_response):
     result = parse_invoice(textract_successful_response)
 
@@ -32,4 +42,57 @@ def test_successfully_processed_invoice_with_all_fields(textract_successful_resp
     }
 
     assert result["status"] == "PROCESSED"
+    assert result["review_reasons"] == []
+
+
+def test_missing_total_needs_review(
+    textract_successful_response,
+):
+    total_entry = _summary_field(textract_successful_response, "TOTAL")
+    textract_successful_response["ExpenseDocuments"][0]["SummaryFields"].remove(
+        total_entry
+    )
+
+    result = parse_invoice(textract_successful_response)
+
+    assert result["status"] == "NEEDS_REVIEW"
+    assert "total" not in result["fields"]
+    assert result["review_reasons"] == [
+        {
+            "field": "total",
+            "textract_field": "TOTAL",
+            "reason": "missing_required_field",
+            "confidence": None,
+        }
+    ]
+
+
+def test_low_confidence_total_is_stored_and_flagged(
+    textract_successful_response,
+):
+    total_entry = _summary_field(textract_successful_response, "TOTAL")
+    total_entry["ValueDetection"]["Confidence"] = 49.9
+
+    result = parse_invoice(textract_successful_response)
+
+    assert result["status"] == "NEEDS_REVIEW"
+    assert result["fields"]["total"] == Decimal("179.08")
+    assert result["review_reasons"] == [
+        {
+            "field": "total",
+            "textract_field": "TOTAL",
+            "reason": "low_confidence",
+            "confidence": Decimal("49.9"),
+        }
+    ]
+
+
+def test_low_confidence_optional_field_drops_field(textract_successful_response):
+    entry = _summary_field(textract_successful_response, "DUE_DATE")
+    entry["ValueDetection"]["Confidence"] = 49.9
+
+    result = parse_invoice(textract_successful_response)
+
+    assert result["status"] == "PROCESSED"
+    assert "due_date" not in result["fields"]
     assert result["review_reasons"] == []
