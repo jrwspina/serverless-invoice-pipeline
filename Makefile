@@ -1,11 +1,13 @@
 FUNCS := ingest process api
 
+.SECONDEXPANSION:
+
 build: $(addprefix build/,$(FUNCS))
 
-build/%: src/%/handler.py
+build/%: $$(wildcard src/%/*.py)
 	rm -rf $@
 	mkdir -p $@
-	cp src/$*/handler.py $@/
+	cp src/$*/*.py $@/
 
 clean:
 	rm -rf build dist
