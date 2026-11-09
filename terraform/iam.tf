@@ -69,7 +69,7 @@ resource "aws_iam_role_policy" "process" {
       },
       {
         Effect   = "Allow"
-        Action   = "dynamodb:UpdateItem"
+        Action   = ["dynamodb:GetItem", "dynamodb:UpdateItem"]
         Resource = aws_dynamodb_table.documents.arn
       },
       {
