@@ -44,6 +44,33 @@ def lambda_handler(event, context):
 
         parsed_result = parse_invoice(textract_response)
 
-        print(parsed_result)
+        fields = parsed_result["fields"]
+        status = parsed_result["status"]
+        review_reasons = parsed_result["review_reasons"]
+
+        try:
+            table.update_item(
+                Key=key,
+                UpdateExpression="SET #s = :status, #f = :fields, review_reasons = :review_reasons",
+                ExpressionAttributeNames={
+                    "#s": "status",
+                    "#f": "fields",
+                },
+                ExpressionAttributeValues={
+                    ":status": status,
+                    ":fields": fields,
+                    ":review_reasons": review_reasons,
+                    ":expected_status": "PENDING",
+                },
+                ConditionExpression="#s = :expected_status",
+                ReturnValuesOnConditionCheckFailure="ALL_OLD",
+            )
+        except table.meta.client.exceptions.ConditionalCheckFailedException as e:
+            print(
+                f"row status not PENDING during write | {doc_id} status is {e.response['Item']['status']['S']}"
+            )
+            continue
+
+        print(f"{doc_id} parsed and written, status: {status}.")
 
     return {"batchItemFailures": []}
