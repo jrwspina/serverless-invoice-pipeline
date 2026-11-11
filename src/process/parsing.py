@@ -58,6 +58,19 @@ def _convert(kind, text):
 
 
 def parse_invoice(response):
+    if not response["ExpenseDocuments"]:
+        reason = {
+            "field": None,
+            "textract_field": None,
+            "reason": "no_expense_documents",
+            "confidence": None,
+        }
+        return {
+            "fields": {},
+            "status": "NEEDS_REVIEW",
+            "review_reasons": [reason],
+        }
+
     index = _index_summary_fields(response)
     fields, review_reasons = {}, []
 

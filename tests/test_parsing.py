@@ -96,3 +96,20 @@ def test_low_confidence_optional_field_drops_field(textract_successful_response)
     assert result["status"] == "PROCESSED"
     assert "due_date" not in result["fields"]
     assert result["review_reasons"] == []
+
+
+def test_empty_expense_documents(textract_successful_response):
+    textract_successful_response["ExpenseDocuments"] = []
+
+    result = parse_invoice(textract_successful_response)
+
+    assert result["status"] == "NEEDS_REVIEW"
+    assert result["fields"] == {}
+    assert result["review_reasons"] == [
+        {
+            "field": None,
+            "textract_field": None,
+            "reason": "no_expense_documents",
+            "confidence": None,
+        }
+    ]
