@@ -1,8 +1,11 @@
 import json
+import logging
 
 import boto3
 
 from handler import lambda_handler
+
+logging.basicConfig(level=logging.INFO)
 
 account_id = boto3.client("sts").get_caller_identity()["Account"]
 
