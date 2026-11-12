@@ -19,7 +19,7 @@ resource "aws_lambda_function" "ingest" {
     variables = {
       TABLE_NAME = aws_dynamodb_table.documents.name
       QUEUE_URL  = aws_sqs_queue.processing_queue.url
-      LOG_LEVEL  = var.log_level
+      LOG_LEVEL  = var.application_log_level
     }
   }
 }
@@ -46,10 +46,16 @@ resource "aws_lambda_function" "process" {
   role             = aws_iam_role.process.arn
   depends_on       = [aws_cloudwatch_log_group.process]
 
+  logging_config {
+    log_format            = "JSON"
+    application_log_level = var.application_log_level
+    system_log_level      = "INFO"
+    log_group             = aws_cloudwatch_log_group.process.name
+  }
+
   environment {
     variables = {
       TABLE_NAME = aws_dynamodb_table.documents.name
-      LOG_LEVEL  = var.log_level
     }
   }
 }
