@@ -26,14 +26,11 @@ resource "aws_s3_bucket_lifecycle_configuration" "uploads" {
   bucket = aws_s3_bucket.uploads.id
 
   rule {
-    id     = "expire-test-uploads"
+    id     = "abort-incomplete-multipart-upload"
     status = "Enabled"
 
     filter {}
 
-    expiration {
-      days = 7
-    }
     abort_incomplete_multipart_upload {
       days_after_initiation = 7
     }
