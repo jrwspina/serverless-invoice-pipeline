@@ -1,50 +1,117 @@
 import hashlib
 import json
+import logging
 import os
 import urllib.parse
 
 import boto3
 
+QUEUE_URL = os.environ["QUEUE_URL"]
+
+logging.getLogger("botocore").setLevel(logging.WARNING)
+logger = logging.getLogger(__name__)
+
 s3 = boto3.client("s3")
 sqs = boto3.client("sqs")
 table = boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])
-QUEUE_URL = os.environ["QUEUE_URL"]
 
 
 def lambda_handler(event, context):
     for record in event["Records"]:
-        bucket = record["s3"]["bucket"]["name"]
-        key = urllib.parse.unquote_plus(record["s3"]["object"]["key"])
-
-        body = s3.get_object(Bucket=bucket, Key=key)["Body"].read()
-        doc_id = hashlib.sha256(body).hexdigest()
-
-        should_send = True
+        s3_key, document_id = None, None
 
         try:
-            table.put_item(
-                Item={
-                    "PK": f"DOC#{doc_id}",
-                    "SK": "METADATA",
-                    "document_id": doc_id,
-                    "s3_key": key,
-                    "status": "PENDING",
-                },
-                ConditionExpression="attribute_not_exists(PK)",
-                ReturnValuesOnConditionCheckFailure="ALL_OLD",
-            )
-        except table.meta.client.exceptions.ConditionalCheckFailedException as e:
-            if e.response["Item"]["status"]["S"] != "PENDING":
-                should_send = False
+            bucket = record["s3"]["bucket"]["name"]
+            s3_key = urllib.parse.unquote_plus(record["s3"]["object"]["key"])
 
-        if should_send:
-            sqs.send_message(
-                QueueUrl=QUEUE_URL,
-                MessageBody=json.dumps(
-                    {
-                        "document_id": doc_id,
-                        "s3_key": key,
-                        "bucket": bucket,
-                    }
-                ),
+            logger.info(
+                "Ingest started",
+                extra={
+                    "event": "ingest_start",
+                    "s3_key": s3_key,
+                },
             )
+
+            body = s3.get_object(Bucket=bucket, Key=s3_key)["Body"].read()
+            document_id = hashlib.sha256(body).hexdigest()
+
+            should_send = True
+
+            try:
+                table.put_item(
+                    Item={
+                        "PK": f"DOC#{document_id}",
+                        "SK": "METADATA",
+                        "document_id": document_id,
+                        "s3_key": s3_key,
+                        "status": "PENDING",
+                    },
+                    ConditionExpression="attribute_not_exists(PK)",
+                    ReturnValuesOnConditionCheckFailure="ALL_OLD",
+                )
+            except table.meta.client.exceptions.ConditionalCheckFailedException as e:
+                status = e.response["Item"]["status"]["S"]
+                if status == "PENDING":
+                    logger.info(
+                        "Row already exists and status is PENDING.",
+                        extra={
+                            "event": "duplicate_pending",
+                            "s3_key": s3_key,
+                            "document_id": document_id,
+                        },
+                    )
+                else:
+                    should_send = False
+
+                    logger.info(
+                        "Row already exists and has been processed already.",
+                        extra={
+                            "event": "duplicate_skipped",
+                            "s3_key": s3_key,
+                            "document_id": document_id,
+                            "status": status,
+                        },
+                    )
+            else:
+                logger.info(
+                    "Row created.",
+                    extra={
+                        "event": "row_created",
+                        "s3_key": s3_key,
+                        "document_id": document_id,
+                    },
+                )
+
+            if should_send:
+                message_response = sqs.send_message(
+                    QueueUrl=QUEUE_URL,
+                    MessageBody=json.dumps(
+                        {
+                            "document_id": document_id,
+                            "s3_key": s3_key,
+                            "bucket": bucket,
+                        }
+                    ),
+                )
+
+                message_id = message_response["MessageId"]
+
+                logger.info(
+                    "Message sent to queue.",
+                    extra={
+                        "event": "message_sent",
+                        "s3_key": s3_key,
+                        "document_id": document_id,
+                        "message_id": message_id,
+                    },
+                )
+        except Exception:
+            logger.exception(
+                "Unexpected error while ingesting file.",
+                extra={
+                    "event": "ingest_exception",
+                    "s3_key": s3_key,
+                    "document_id": document_id,
+                },
+            )
+            raise
