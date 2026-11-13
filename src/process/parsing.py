@@ -69,10 +69,11 @@ def parse_invoice(response):
             "fields": {},
             "status": "NEEDS_REVIEW",
             "review_reasons": [reason],
+            "dropped_fields": [],
         }
 
     index = _index_summary_fields(response)
-    fields, review_reasons = {}, []
+    fields, review_reasons, dropped_fields = {}, [], []
 
     for field_name, textract_type in FIELD_TYPES.items():
         if textract_type not in index:
@@ -98,12 +99,24 @@ def parse_invoice(response):
                 }
                 review_reasons.append(reason)
             else:
+                dropped_fields.append(
+                    {
+                        "field": field_name,
+                        "textract_field": textract_type,
+                        "confidence": confidence,
+                    }
+                )
                 continue
 
         fields[field_name] = _convert(field_name, raw_value)
 
     status = "NEEDS_REVIEW" if review_reasons else "PROCESSED"
 
-    result = {"fields": fields, "status": status, "review_reasons": review_reasons}
+    result = {
+        "fields": fields,
+        "status": status,
+        "review_reasons": review_reasons,
+        "dropped_fields": dropped_fields,
+    }
 
     return result

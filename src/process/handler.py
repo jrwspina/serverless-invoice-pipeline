@@ -80,6 +80,7 @@ def lambda_handler(event, context):
             fields = parsed_result["fields"]
             status = parsed_result["status"]
             review_reasons = parsed_result["review_reasons"]
+            dropped_fields = parsed_result["dropped_fields"]
 
             try:
                 table.update_item(
@@ -121,6 +122,18 @@ def lambda_handler(event, context):
                     "status": status,
                 },
             )
+
+            for dropped_field in dropped_fields:
+                logger.info(
+                    "Dropped optional field.",
+                    extra={
+                        "event": "optional_field_dropped",
+                        "document_id": document_id,
+                        "message_id": message_id,
+                        "status": status,
+                        **dropped_field,
+                    },
+                )
 
         except Exception:
             logger.exception(
