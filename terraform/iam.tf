@@ -31,7 +31,7 @@ resource "aws_iam_role_policy" "ingest" {
       {
         Effect   = "Allow"
         Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
-        Resource = "arn:aws:logs:*:*:*"
+        Resource = "${aws_cloudwatch_log_group.ingest.arn}:*"
       },
       {
         Effect   = "Allow"
@@ -75,7 +75,7 @@ resource "aws_iam_role_policy" "process" {
       {
         Effect   = "Allow"
         Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
-        Resource = "arn:aws:logs:*:*:*"
+        Resource = "${aws_cloudwatch_log_group.process.arn}:*"
       },
       {
         Effect   = "Allow"
@@ -125,7 +125,7 @@ resource "aws_iam_role_policy" "api" {
         Effect   = "Allow"
         Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
         Resource = "${aws_cloudwatch_log_group.api.arn}:*"
-      },
+      }
     ]
   })
 }
