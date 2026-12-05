@@ -25,7 +25,7 @@ resource "aws_iam_role_policy" "ingest" {
       },
       {
         Effect   = "Allow"
-        Action   = "dynamodb:PutItem"
+        Action   = ["dynamodb:PutItem", "dynamodb:UpdateItem"]
         Resource = aws_dynamodb_table.documents.arn
       },
       {
