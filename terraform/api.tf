@@ -17,6 +17,13 @@ resource "aws_apigatewayv2_route" "create_upload" {
   target             = "integrations/${aws_apigatewayv2_integration.api.id}"
 }
 
+resource "aws_apigatewayv2_route" "get_upload_by_id" {
+  api_id             = aws_apigatewayv2_api.api.id
+  route_key          = "GET /uploads/{upload_id}"
+  authorization_type = "AWS_IAM"
+  target             = "integrations/${aws_apigatewayv2_integration.api.id}"
+}
+
 resource "aws_apigatewayv2_stage" "default" {
   api_id      = aws_apigatewayv2_api.api.id
   name        = "$default"
