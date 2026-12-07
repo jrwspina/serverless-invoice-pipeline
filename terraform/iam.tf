@@ -25,13 +25,13 @@ resource "aws_iam_role_policy" "ingest" {
       },
       {
         Effect   = "Allow"
-        Action   = "dynamodb:PutItem"
+        Action   = ["dynamodb:PutItem", "dynamodb:UpdateItem"]
         Resource = aws_dynamodb_table.documents.arn
       },
       {
         Effect   = "Allow"
         Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
-        Resource = "arn:aws:logs:*:*:*"
+        Resource = "${aws_cloudwatch_log_group.ingest.arn}:*"
       },
       {
         Effect   = "Allow"
@@ -75,7 +75,7 @@ resource "aws_iam_role_policy" "process" {
       {
         Effect   = "Allow"
         Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
-        Resource = "arn:aws:logs:*:*:*"
+        Resource = "${aws_cloudwatch_log_group.process.arn}:*"
       },
       {
         Effect   = "Allow"
@@ -86,6 +86,45 @@ resource "aws_iam_role_policy" "process" {
         Effect   = "Allow"
         Action   = "textract:AnalyzeExpense"
         Resource = "*" # textract has no resource level permissions
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role" "api" {
+  name = "${var.project}-api"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "lambda.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "api" {
+  name = "${var.project}-api"
+  role = aws_iam_role.api.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["dynamodb:GetItem", "dynamodb:PutItem"]
+        Resource = aws_dynamodb_table.documents.arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = "s3:PutObject"
+        Resource = "${aws_s3_bucket.uploads.arn}/${local.upload_prefix}*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+        Resource = "${aws_cloudwatch_log_group.api.arn}:*"
       }
     ]
   })
